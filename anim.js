@@ -216,43 +216,101 @@
     }
   })();
 
-  /* ---- v3: 3D fly-through (cards travel along Z; transform + opacity only) ---- */
+  /* ---- photo section: three styles (tunnel / deck / wipe), chosen in the config, one for computers and one for phones ---- */
   (function () {
     var tz = $$('.tz'); if (!tz.length) return;
-    var N = tz.length, GAP = 480, cap = $('.tn-cap'), ttl = $('.tn-title'), stage = $('.tn-stage'), pin = $('.tn-pin');
-    var cfg = tz.map(function (el) { return { el: el, x: +el.dataset.x, y: +el.dataset.y }; });
-    gsap.set(ttl, { xPercent: -50, yPercent: -50 });
-    /* depth cues: thin frames that fly past, and a progress line */
-    var rings = [], R = 6;
-    for (var r = 0; r < R; r++) { var d = document.createElement('i'); d.className = 'tn-ring'; d.setAttribute('aria-hidden', 'true'); stage.insertBefore(d, stage.firstChild); rings.push(d); }
+    var sec = $('.tunnel'), N = tz.length, GAP = 480, cap = $('.tn-cap'), ttl = $('.tn-title'), stage = $('.tn-stage'), pin = $('.tn-pin');
+    var cfg = tz.map(function (el) { return { el: el, img: el.querySelector('img'), x: +el.dataset.x, y: +el.dataset.y }; });
     var bar = document.createElement('div'); bar.className = 'tn-bar'; bar.setAttribute('aria-hidden', 'true'); bar.innerHTML = '<b></b>'; pin.appendChild(bar);
     var barb = bar.firstChild, num = document.createElement('div'); num.className = 'tn-num'; num.setAttribute('aria-hidden', 'true'); pin.appendChild(num);
-    function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-    function place(p) {
-      var W = innerWidth, H = innerHeight, mob = W < 700, sx = W * (mob ? .5 : .66), sy = H * (mob ? .4 : .46), z0 = p * ((N - 1) * GAP + 550), best = 0, bd = 1e9;
-      cfg.forEach(function (c, i) {
-        var z = -(i * GAP + 800) + z0;
-        var o = clamp((z + 2300) / 700) * clamp(1 - (z - 40) / 360) * clamp((p - .015) / .08);
-        var side = c.x < 0 ? -1 : 1;
-        c.el.style.opacity = o.toFixed(3);
-        c.el.style.visibility = o < .01 ? 'hidden' : 'visible';
-        c.el.style.transform = 'translate3d(' + (c.x * sx).toFixed(1) + 'px,' + (c.y * sy).toFixed(1) + 'px,' + z.toFixed(0) + 'px) rotateY(' + (-side * (mob ? 10 : 16)) + 'deg) translate(-50%,-50%)';
-        var dd = Math.abs(z + 420); if (dd < bd) { bd = dd; best = i; }
-      });
-      rings.forEach(function (el, k) {
-        var z = ((k * 560 + z0 * 1.15) % (R * 560)) - 2800;
-        var o = clamp((z + 2800) / 700) * clamp(1 - (z - 100) / 300) * .55;
-        el.style.opacity = o.toFixed(3);
-        el.style.transform = 'translate3d(-50%,-50%,' + z.toFixed(0) + 'px)';
-      });
+    function clamp(v, a, b) { a = a === undefined ? 0 : a; b = b === undefined ? 1 : b; return v < a ? a : v > b ? b : v; }
+    function valid(v) { return v === 'deck' || v === 'wipe' || v === 'tunnel'; }
+    function pick() { var m = innerWidth < 700, v = m ? sec.dataset.mstyle : sec.dataset.style; return valid(v) ? v : (m ? 'wipe' : 'tunnel'); }
+    function common(p, best) {      /* caption, counter, progress line, title fade: same for every style */
       Array.prototype.forEach.call(cap.children, function (s) { s.style.transform = 'translateY(' + (-30 * best) + 'px)'; });
       barb.style.transform = 'scaleX(' + p.toFixed(3) + ')';
       num.textContent = ('0' + (best + 1)).slice(-2) + ' / ' + ('0' + N).slice(-2);
-      var k2 = clamp(p / .1); gsap.set(ttl, { opacity: 1 - k2, scale: 1 + k2 * .35 });
+      var k2 = clamp(p / .1); gsap.set(ttl, { opacity: 1 - k2, scale: 1 + k2 * .35 }); pin.style.setProperty('--dim', ((1 - k2) * .5).toFixed(2));
     }
-    place(0);
-    ScrollTrigger.create({ trigger: '.tn-pin', start: 'top top', end: function () { return '+=' + Math.round(innerHeight * 3.2); }, pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
-      onUpdate: function (s) { place(s.progress); }, onRefresh: function (s) { place(s.progress); } });
+    /* 1. tunnel: cards travel along Z */
+    function tunnel() {
+      var rings = [], R = 6;
+      for (var r = 0; r < R; r++) { var d = document.createElement('i'); d.className = 'tn-ring'; d.setAttribute('aria-hidden', 'true'); stage.insertBefore(d, stage.firstChild); rings.push(d); }
+      return {
+        len: function () { return innerHeight * 3.2; },
+        place: function (p) {
+          var W = innerWidth, H = innerHeight, mob = W < 700, sx = W * (mob ? .5 : .66), sy = H * (mob ? .4 : .46), z0 = p * ((N - 1) * GAP + 550), best = 0, bd = 1e9;
+          cfg.forEach(function (c, i) {
+            var z = -(i * GAP + 800) + z0;
+            var o = clamp((z + 2300) / 700) * clamp(1 - (z - 40) / 360) * clamp((p - .015) / .08);
+            var side = c.x < 0 ? -1 : 1;
+            c.el.style.opacity = o.toFixed(3);
+            c.el.style.visibility = o < .01 ? 'hidden' : 'visible';
+            c.el.style.transform = 'translate3d(' + (c.x * sx).toFixed(1) + 'px,' + (c.y * sy).toFixed(1) + 'px,' + z.toFixed(0) + 'px) rotateY(' + (-side * (mob ? 10 : 16)) + 'deg) translate(-50%,-50%)';
+            var dd = Math.abs(z + 420); if (dd < bd) { bd = dd; best = i; }
+          });
+          rings.forEach(function (el, k) {
+            var z = ((k * 560 + z0 * 1.15) % (R * 560)) - 2800;
+            el.style.opacity = (clamp((z + 2800) / 700) * clamp(1 - (z - 100) / 300) * .55).toFixed(3);
+            el.style.transform = 'translate3d(-50%,-50%,' + z.toFixed(0) + 'px)';
+          });
+          common(p, best);
+        },
+        stop: function () { rings.forEach(function (el) { el.parentNode.removeChild(el); }); }
+      };
+    }
+    /* 2. deck: one big photo at a time; the top card lifts away and the next one comes forward */
+    function deck() {
+      return {
+        len: function () { return innerHeight * Math.max(2.4, N * .62); },
+        place: function (p) {
+          var f = clamp((p - .08) / .84) * (N - 1), best = Math.round(f);
+          cfg.forEach(function (c, i) {
+            var d = i - f, o, t;
+            if (d <= -1) { c.el.style.visibility = 'hidden'; c.el.style.opacity = 0; return; }
+            if (d < 0) { var q = -d; o = 1 - clamp((q - .35) / .65); t = 'translate(-50%,-50%) translateY(' + (-q * 105).toFixed(1) + '%) rotate(' + (-q * 5).toFixed(2) + 'deg) scale(' + (1 + q * .04).toFixed(3) + ')'; }
+            else { o = 1 - clamp((d - 1.8) / .8); t = 'translate(-50%,-50%) translateY(' + (d * 4.2).toFixed(2) + '%) scale(' + (1 - .055 * d).toFixed(3) + ')'; }
+            c.el.style.zIndex = N - i; c.el.style.opacity = o.toFixed(3); c.el.style.visibility = o < .01 ? 'hidden' : 'visible'; c.el.style.transform = t;
+          });
+          common(p, best);
+        },
+        stop: function () {}
+      };
+    }
+    /* 3. wipe: full-screen photos, each one slides up over the one before (the picture itself stays still inside the moving mask) */
+    function wipe() {
+      return {
+        len: function () { return innerHeight * Math.max(2.4, N * .7); },
+        place: function (p) {
+          var f = clamp((p - .06) / .9) * (N - 1), best = Math.round(f);
+          cfg.forEach(function (c, i) {
+            var r = i === 0 ? 1 : clamp(f - (i - 1)), cover = f - i;       /* r: how far this photo has slid in; cover: how far the next photo has covered it */
+            if (r <= 0 || cover >= 1) { c.el.style.visibility = 'hidden'; return; }
+            var t = (1 - r) * 100, sc = 1.1 - .07 * clamp((f - (i - 1)) / 2);
+            c.el.style.visibility = 'visible'; c.el.style.zIndex = i + 1;
+            c.el.style.transform = 'translate3d(0,' + t.toFixed(2) + '%,0)';
+            c.img.style.transform = 'translate3d(0,' + (-t).toFixed(2) + '%,0) scale(' + sc.toFixed(3) + ')';
+          });
+          common(p, best);
+        },
+        stop: function () {}
+      };
+    }
+    var MODES = { tunnel: tunnel, deck: deck, wipe: wipe }, cur = null, st = null, name = '';
+    function stop() {
+      if (st) { st.kill(true); st = null; }
+      if (cur) cur.stop(); cur = null;
+      cfg.forEach(function (c) { c.el.removeAttribute('style'); if (c.img) c.img.removeAttribute('style'); });
+    }
+    function start() {
+      name = pick(); sec.setAttribute('data-tn', name);
+      gsap.set(ttl, { xPercent: -50, yPercent: -50 });
+      cur = MODES[name](); cur.place(0);
+      st = ScrollTrigger.create({ trigger: '.tn-pin', start: 'top top', end: function () { return '+=' + Math.round(cur.len()); }, pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
+        onUpdate: function (s) { cur.place(s.progress); }, onRefresh: function (s) { cur.place(s.progress); } });
+    }
+    start();
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (pick() !== name) { stop(); start(); ScrollTrigger.refresh(); } }, 220); });
   })();
 
   window.addEventListener('load', function () { ScrollTrigger.refresh(); });
