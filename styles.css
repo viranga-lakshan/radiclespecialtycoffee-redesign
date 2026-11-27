@@ -379,7 +379,7 @@ p{margin:0 0 1em}
   .anim .tz{width:52vw}.anim .tz.w{width:70vw}.tn-ring{width:84vw;height:60vh}
 }
 /* tunnel backdrop: faint blurred photo so there is never empty black */
-.anim .tunnel .tn-pin::before{content:"";position:absolute;inset:-6%;background:url(img/2025-07-05-dltn2fnhq-z-05.webp) center/cover;filter:blur(18px) saturate(1.1);opacity:.28;z-index:0;animation:tnbg 22s ease-in-out infinite alternate}
+.anim .tunnel .tn-pin::before{content:"";position:absolute;inset:-6%;background:url(img/2026-07-15-dazng-vghsq-02.webp) center/cover;filter:blur(18px) saturate(1.1);opacity:.28;z-index:0;animation:tnbg 22s ease-in-out infinite alternate}
 .anim .tn-stage{z-index:1}
 .tn-title{text-shadow:0 2px 24px rgba(19,10,6,.8)}
 .tn-ring{border-color:rgba(215,160,100,.65)}
